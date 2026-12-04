@@ -82,6 +82,15 @@ final class ClientHandshakeHandler: ChannelInboundHandler, Sendable {
         }
     }
 
+    func handlerAdded(context: ChannelHandlerContext) {
+        // EdgeView patch: close the channel when authentication fails before completion
+        // (login timeout, handshake or auth error), otherwise the TCP socket stays open.
+        let channel = context.channel
+        promise.futureResult.whenFailure { _ in
+            channel.close(promise: nil)
+        }
+    }
+
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
         if event is UserAuthSuccessEvent {
             self.promise.succeed(())
